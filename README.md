@@ -6,7 +6,9 @@ Silhuetas, luz e sombra ganham movimento conforme os caracteres mudam de
 posição e densidade. A composição da cena continua visível enquanto a
 animação acontece.
 
-![Prévia monocromática do Black Hole, gerada pelo renderizador do projeto](docs/media/black-hole.gif)
+**[▶ Assistir à demonstração em vídeo — Full HD, 30 FPS, 12 segundos](docs/media/black-hole.mp4)**
+
+[![Prévia animada do Black Hole em âmbar e branco; clique para abrir o vídeo](docs/media/black-hole.gif)](docs/media/black-hole.mp4)
 
 ## Primeira cena
 
@@ -18,7 +20,9 @@ transmitindo o movimento também na paleta Monocromática.
 Há duas composições: **Procedural**, construída por funções matemáticas, e
 **Arte do anexo**, baseada em uma arte de referência com animação procedural.
 Ambas são renderizadas em tempo real e oferecem as paletas **Monocromático**
-e **Âmbar**. A demonstração acima mostra a segunda composição em Monocromático.
+e **Âmbar**. A demonstração mostra **Arte do anexo** em **Âmbar**, com o disco
+em tons quentes e os arcos em branco. O vídeo foi gerado pelo renderizador do
+projeto com caracteres de 9 px, brilho de 1,3× e velocidade de 0,8×.
 
 ## Como experimentar
 

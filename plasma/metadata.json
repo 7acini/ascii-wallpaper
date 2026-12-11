@@ -1,11 +1,11 @@
 {
     "KPackageStructure": "Plasma/Wallpaper",
     "KPlugin": {
-        "Id": "org.ascii.blackhole.art",
-        "Name": "ASCII Black Hole · Arte animada",
+        "Id": "org.ascii.blackhole.genesis",
+        "Name": "ASCII Black Hole · Nascimento",
         "Description": "Procedural ASCII accretion disk — C++ renderer",
         "Icon": "applications-graphics",
-        "Version": "0.2.0",
+        "Version": "0.3.0",
         "License": "MIT",
         "Authors": [{"Name": "ASCII Wallpapers contributors"}]
     }

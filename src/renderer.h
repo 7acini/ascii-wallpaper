@@ -1,6 +1,7 @@
 #pragma once
 #include "scene.h"
 #include "settings.h"
+#include "birth.h"
 #include <QImage>
 #include <QFont>
 #include <QSize>
@@ -14,9 +15,10 @@ class GridRenderer {
     std::array<QImage, 80> glyphs_;
     std::array<std::uint32_t, 80> colors_{};
     QImage frame_;
+    BirthEffect birth_;
     void prepare(const Settings&);
 public:
-    const QImage& render(const Scene&, QSize, double seconds, const Settings&);
+    const QImage& render(const Scene&, QSize, double seconds, const Settings&, double birth = 1);
     const QImage& frame() const { return frame_; }
     const Grid& grid() const { return grid_; }
 };

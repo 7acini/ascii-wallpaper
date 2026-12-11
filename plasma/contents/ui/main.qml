@@ -1,10 +1,10 @@
 import QtQuick
 import org.kde.plasma.plasmoid
-import "AsciiArt" as Ascii
+import "AsciiGenesis" as Ascii
 
 WallpaperItem {
     id: root
-    Ascii.AsciiView {
+    Ascii.GenesisView {
         anchors.fill: parent
         characterSize: root.configuration.CharacterSize
         speed: root.configuration.Speed
@@ -12,5 +12,7 @@ WallpaperItem {
         colorPreset: root.configuration.Palette
         fps: root.configuration.Fps
         sceneIndex: root.configuration.Scene
+        birthDuration: root.configuration.BirthDuration
+        birthReplay: root.configuration.BirthReplay
     }
 }

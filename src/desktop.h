@@ -9,7 +9,7 @@ class DesktopBackend {
     QString configScript(const Settings&) const;
     bool writeJournal() const;
 public:
-    static QString pluginId() { return "org.ascii.blackhole.art"; }
+    static QString pluginId() { return "org.ascii.blackhole.genesis"; }
     ~DesktopBackend();
     QString environment() const;
     bool supported() const;
@@ -18,5 +18,8 @@ public:
     QString update(const Settings&);
     QString stop();
     QString restore();
+    QString resume();
+    QString replayBirth();
+    void keepForNextLogin() { previous_=QJsonArray(); }
 };
 }

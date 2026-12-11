@@ -16,6 +16,8 @@ class Preview : public QWidget {
     Settings settings_;
     double frameMs_ = 0;
     bool paused_ = false;
+    bool birthActive_ = false;
+    double birthElapsed_ = 0;
 protected:
     void paintEvent(QPaintEvent*) override;
 public:
@@ -23,6 +25,7 @@ public:
     void tick();
     void setSettings(Settings);
     void setPaused(bool);
+    void replayBirth();
     const QImage& frame() const { return renderer_.frame(); }
     double seconds() const { return timeline_.seconds(); }
     double frameMs() const { return frameMs_; }

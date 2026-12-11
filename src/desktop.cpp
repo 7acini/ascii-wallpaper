@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QDateTime>
 namespace ascii {
 namespace {
 QString journalPath() { return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)+"/desktop-restore.json"; }
@@ -38,8 +39,8 @@ bool DesktopBackend::writeJournal() const {
 QString DesktopBackend::configScript(const Settings& s) const {
     return QString("d.currentConfigGroup=['Wallpaper',%1,'General'];"
         "d.writeConfig('CharacterSize',%2);d.writeConfig('Speed',%3);d.writeConfig('Brightness',%4);"
-        "d.writeConfig('Palette',%5);d.writeConfig('Fps',%6);d.writeConfig('Scene',%7);")
-        .arg(quoted(pluginId())).arg(s.characterSize).arg(s.speed).arg(s.brightness).arg(s.palette).arg(s.fps).arg(s.scene);
+        "d.writeConfig('Palette',%5);d.writeConfig('Fps',%6);d.writeConfig('Scene',%7);d.writeConfig('BirthDuration',%8);")
+        .arg(quoted(pluginId())).arg(s.characterSize).arg(s.speed).arg(s.brightness).arg(s.palette).arg(s.fps).arg(s.scene).arg(s.birthDuration);
 }
 QString DesktopBackend::apply(const Settings& settings) {
     if(active()) return update(settings);
@@ -68,7 +69,7 @@ QString DesktopBackend::apply(const Settings& settings) {
 QString DesktopBackend::update(const Settings& settings) {
     if(!active()) return {};
     bool ok;
-    const auto result=script("for(const d of desktops()){if(d.wallpaperPlugin==="+quoted(pluginId())+"){"+configScript(settings)+"}}",&ok);
+    const auto result=script("for(const d of desktops()){if(d.wallpaperPlugin==="+quoted(pluginId())+"){"+configScript(settings)+"d.reloadConfig();}}",&ok);
     return ok ? QString{} : "Falha ao atualizar wallpaper: "+result;
 }
 QString DesktopBackend::stop() {
@@ -88,5 +89,20 @@ QString DesktopBackend::restore() {
     const auto doc=QJsonDocument::fromJson(f.readAll());
     if(!doc.isArray() || doc.array().isEmpty()) return "Registro de restauração inválido: "+journalPath();
     previous_=doc.array(); return stop();
+}
+QString DesktopBackend::resume() {
+    if(!QFile::exists(journalPath()))return {};
+    QFile f(journalPath());
+    if(!f.open(QIODevice::ReadOnly))return "Não foi possível ler o registro de restauração.";
+    const auto saved=QJsonDocument::fromJson(f.readAll());
+    bool ok=false;
+    const auto state=script("print(desktops().length>0 && desktops().every(d=>d.wallpaperPlugin==="+quoted(pluginId())+"))",&ok);
+    if(ok && state.trimmed()=="true" && saved.isArray() && !saved.array().isEmpty()) {previous_=saved.array();return {};}
+    return restore();
+}
+QString DesktopBackend::replayBirth() {
+    bool ok=false;
+    const auto result=script("let count=0;for(const d of desktops()){if(d.wallpaperPlugin==="+quoted(pluginId())+"){d.currentConfigGroup=['Wallpaper',"+quoted(pluginId())+",'General'];d.writeConfig('BirthReplay',"+QString::number(QDateTime::currentMSecsSinceEpoch())+");d.reloadConfig();count++;}}print(count)",&ok);
+    return ok && result.trimmed().toInt()>0 ? QString{} : "O wallpaper com nascimento não está ativo: "+result;
 }
 }

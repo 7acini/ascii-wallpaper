@@ -17,6 +17,7 @@
 #include <QQuickPaintedItem>
 #include <QPainter>
 #include <QProcess>
+#include <QScopeGuard>
 using namespace ascii;
 class Tests:public QObject {
     Q_OBJECT
@@ -86,8 +87,8 @@ private slots:
     }
     void nativePlugin() {
         QQmlEngine engine;QQmlComponent component(&engine);
-        const auto module=QUrl::fromLocalFile(QString(PLASMA_PACKAGE_PATH)+"/contents/ui/AsciiArt").toString();
-        component.setData(("import QtQuick\nimport \""+module+"\" as Ascii\nAscii.AsciiView { width:800; height:480; speed:0; sceneIndex:1 }").toUtf8(),QUrl());
+        const auto module=QUrl::fromLocalFile(QString(PLASMA_PACKAGE_PATH)+"/contents/ui/AsciiGenesis").toString();
+        component.setData(("import QtQuick\nimport \""+module+"\" as Ascii\nAscii.GenesisView { width:800; height:480; speed:0; sceneIndex:1 }").toUtf8(),QUrl());
         QVERIFY2(component.isReady(),qPrintable(component.errorString()));
         std::unique_ptr<QObject> object(component.create());QVERIFY(object);
         auto* item=qobject_cast<QQuickPaintedItem*>(object.get());QVERIFY(item);
@@ -123,6 +124,56 @@ private slots:
         s.palette=1;QElapsedTimer clock;clock.start();
         for(int i=0;i<60;++i)renderer.render(scene,{1920,1080},i/30.,s);
         qInfo()<<"Art 1920x1080 mean generation + raster ms:"<<clock.nsecsElapsed()/1e6/60;
+    }
+    void birthFormation() {
+        Settings s;s.scene=1;s.palette=1;s.characterSize=9;s.brightness=1.3;
+        ArtBlackHole scene;GridRenderer renderer;QDir().mkpath("artifacts");
+        const auto black=renderer.render(scene,{960,540},0,s,0).copy();
+        for(int y=0;y<black.height();++y)for(int x=0;x<black.width();++x)QCOMPARE(black.pixelColor(x,y),QColor(Qt::black));
+        int index=0;
+        for(double p:{0.,.15,.35,.65,.90,1.}) {
+            const auto frame=renderer.render(scene,{960,540},p*8*.8,s,p).copy();
+            frame.save(QString("artifacts/birth-%1.png").arg(index++));
+            if(p>0)QVERIFY(frame!=black);
+        }
+        const auto final=renderer.render(scene,{960,540},6.4,s,1).copy();
+        QCOMPARE(final,renderer.render(scene,{960,540},6.4,s));
+        QVERIFY(final!=renderer.render(scene,{960,540},7,s));
+        QCOMPARE(birthProgress(-1,8),0.);QCOMPARE(birthProgress(4,8),.5);QCOMPARE(birthProgress(20,8),1.);
+    }
+    void birthOncePerLogin() {
+        QTemporaryDir runtime;QVERIFY(runtime.isValid());
+        BirthSession monitorOne(runtime.path(),"login-1"),monitorTwo(runtime.path(),"login-1");
+        QCOMPARE(monitorOne.start(100000),100000.);
+        QCOMPARE(monitorTwo.start(101000),100000.);
+        BirthSession afterCrash(runtime.path(),"login-1");QCOMPARE(afterCrash.start(120000),100000.);
+        QCOMPARE(afterCrash.start(120001,120000),120000.);
+        BirthSession afterReplay(runtime.path(),"login-1");QCOMPARE(afterReplay.start(121000),120000.);
+        BirthSession nextLogin(runtime.path(),"login-2");QCOMPARE(nextLogin.start(130000),130000.);
+    }
+    void birthPreviewPause() {
+        Preview preview;preview.resize(960,540);Settings s;s.scene=1;s.palette=1;s.characterSize=9;
+        preview.setSettings(s);preview.replayBirth();QTest::qWait(120);preview.setPaused(true);preview.tick();
+        const auto frozen=preview.frame().copy();QTest::qWait(100);preview.tick();QCOMPARE(preview.frame(),frozen);
+        preview.setPaused(false);QTest::qWait(160);preview.tick();QVERIFY(preview.frame()!=frozen);
+    }
+    void nativeBirthStartsBlack() {
+        const auto oldRuntime=qgetenv("XDG_RUNTIME_DIR"),oldSession=qgetenv("XDG_SESSION_ID");
+        const auto runtime=config_.path()+"/runtime";QDir().mkpath(runtime);
+        QFile::setPermissions(runtime,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        qputenv("XDG_RUNTIME_DIR",runtime.toUtf8());qputenv("XDG_SESSION_ID","test-birth");
+        auto cleanup=qScopeGuard([&]{qputenv("XDG_RUNTIME_DIR",oldRuntime);qputenv("XDG_SESSION_ID",oldSession);});
+        QQmlEngine engine;QQmlComponent component(&engine);
+        const auto module=QUrl::fromLocalFile(QString(PLASMA_PACKAGE_PATH)+"/contents/ui/AsciiGenesis").toString();
+        component.setData(("import QtQuick\nimport \""+module+"\" as Ascii\nAscii.GenesisView { width:640; height:360; sceneIndex:1; birthDuration:0.2 }").toUtf8(),QUrl());
+        QVERIFY2(component.isReady(),qPrintable(component.errorString()));
+        std::unique_ptr<QObject> object(component.create());QVERIFY(object);
+        auto* item=qobject_cast<QQuickPaintedItem*>(object.get());QVERIFY(item);
+        QImage first(640,360,QImage::Format_RGB32);{QPainter p(&first);item->paint(&p);}
+        for(int y=0;y<first.height();++y)for(int x=0;x<first.width();++x)QCOMPARE(first.pixelColor(x,y),QColor(Qt::black));
+        QTest::qWait(300);
+        QImage final(640,360,QImage::Format_RGB32);{QPainter p(&final);item->paint(&p);}
+        QVERIFY(final!=first);
     }
     void artifactsAndBenchmark() {
         QSettings().clear();

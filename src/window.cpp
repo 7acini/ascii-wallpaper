@@ -17,11 +17,17 @@ void Preview::setSettings(Settings s) {
     tick(); settings_=s; settings_.sanitize(); timer_.setInterval(static_cast<int>(std::ceil(1000.0/settings_.fps))); tick();
 }
 void Preview::setPaused(bool paused) { tick(); paused_=paused; }
+void Preview::replayBirth() { birthActive_=true;birthElapsed_=0;last_=clock_.nsecsElapsed();tick(); }
 void Preview::tick() {
     const auto now=clock_.nsecsElapsed();
-    timeline_.advance((now-last_)/1e9, paused_ ? 0 : settings_.speed); last_=now;
+    const double elapsed=(now-last_)/1e9;
+    timeline_.advance(elapsed, paused_ ? 0 : settings_.speed);
+    if(birthActive_ && !paused_ && settings_.speed>0)birthElapsed_+=elapsed;
+    last_=now;
     QElapsedTimer work; work.start();
-    renderer_.render(sceneFor(settings_.scene), size(),timeline_.seconds(),settings_);
+    const double progress=birthActive_ ? birthProgress(birthElapsed_,settings_.birthDuration) : 1;
+    renderer_.render(sceneFor(settings_.scene), size(),timeline_.seconds(),settings_,progress);
+    if(progress>=1)birthActive_=false;
     frameMs_=work.nsecsElapsed()/1e6; update();
 }
 void Preview::paintEvent(QPaintEvent*) {
@@ -29,7 +35,7 @@ void Preview::paintEvent(QPaintEvent*) {
     QPainter p(this); p.drawImage(QPoint(0,0),renderer_.frame());
 }
 Window::Window():settings_(Settings::load()) {
-    setWindowTitle("ASCII Wallpapers · Black Hole"); resize(1180,820); setMinimumSize(820,760);
+    setWindowTitle("ASCII Wallpapers · Black Hole"); resize(1180,870); setMinimumSize(820,820);
     setStyleSheet("QWidget{background:#10151e;color:#dde3ed;font-size:14px;}"
         "QLabel#title{font-size:27px;font-weight:600;} QLabel#muted{color:#8996aa;}"
         "QSpinBox,QDoubleSpinBox,QComboBox{background:#1d2735;border:1px solid #354257;border-radius:5px;padding:7px;}"
@@ -56,6 +62,8 @@ Window::Window():settings_(Settings::load()) {
         field->setMinimumHeight(36);field->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
     }
     side->addStretch();
+    auto* birth=new QPushButton("Prévia do nascimento");birth->setObjectName("birth");side->addWidget(birth);
+    connect(birth,&QPushButton::clicked,preview_,&Preview::replayBirth);
     auto* pause=new QPushButton("Pausar animação"); pause->setCheckable(true); side->addWidget(pause);
     auto* apply=new QPushButton("Aplicar wallpaper"); apply->setObjectName("apply"); side->addWidget(apply);
     stop_=new QPushButton("Interromper wallpaper"); stop_->setEnabled(false); side->addWidget(stop_);

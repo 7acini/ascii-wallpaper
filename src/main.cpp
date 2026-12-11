@@ -10,13 +10,25 @@
 #include <csignal>
 #include <memory>
 #include <string_view>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDBusObjectPath>
 
-namespace { volatile std::sig_atomic_t interrupted=0; void onSignal(int) { interrupted=1; } }
+namespace {
+volatile std::sig_atomic_t interrupted=0; void onSignal(int) { interrupted=1; }
+bool graphicalSessionActive() {
+    QDBusInterface manager("org.freedesktop.systemd1","/org/freedesktop/systemd1","org.freedesktop.systemd1.Manager");
+    QDBusReply<QDBusObjectPath> path=manager.call("GetUnit","graphical-session.target");
+    if(!path.isValid())return true;
+    QDBusInterface unit("org.freedesktop.systemd1",path.value().path(),"org.freedesktop.systemd1.Unit");
+    return unit.property("ActiveState").toString()=="active";
+}
+}
 int main(int argc,char** argv) {
-    bool serviceMode=false;
-    for(int i=1;i<argc;++i)if(std::string_view(argv[i])=="--service")serviceMode=true;
+    bool serviceMode=false,replayMode=false;
+    for(int i=1;i<argc;++i){if(std::string_view(argv[i])=="--service")serviceMode=true;if(std::string_view(argv[i])=="--replay-birth")replayMode=true;}
     std::unique_ptr<QCoreApplication> application;
-    if(serviceMode)application=std::make_unique<QCoreApplication>(argc,argv);
+    if(serviceMode || replayMode)application=std::make_unique<QCoreApplication>(argc,argv);
     else application=std::make_unique<QApplication>(argc,argv);
     auto& app=*application;
     QCoreApplication::setOrganizationName("AsciiWallpapers");
@@ -28,7 +40,14 @@ int main(int argc,char** argv) {
     parser.addOption({"apply","Abre a interface e aplica o wallpaper automaticamente."});
     parser.addOption({"art","Seleciona a arte do anexo animada, em âmbar, com caracteres de 9 px."});
     parser.addOption({"service","Aplica as preferências salvas em segundo plano, sem abrir janela."});
+    parser.addOption({"replay-birth","Repete o nascimento no wallpaper ativo, sem reiniciar a sessão."});
+    parser.addOption({"birth-preview","Mostra a formação inicial na prévia."});
     parser.process(app);
+    if(replayMode) {
+        ascii::DesktopBackend backend;const auto error=backend.replayBirth();
+        if(!error.isEmpty())QTextStream(stderr)<<error<<Qt::endl;
+        return error.isEmpty()?0:1;
+    }
     if(serviceMode && (parser.isSet("capture") || parser.isSet("desktop-test"))) {
         QTextStream(stderr)<<"--service não pode ser combinado com --capture ou --desktop-test.\n";return 1;
     }
@@ -40,7 +59,7 @@ int main(int argc,char** argv) {
     }
     ascii::DesktopBackend recovery;
     if(parser.isSet("restore-desktop")) { const auto error=recovery.restore();if(!error.isEmpty())qCritical().noquote()<<error;return error.isEmpty()?0:1; }
-    const auto error=recovery.restore();
+    const auto error=serviceMode ? recovery.resume() : recovery.restore();
     if(!error.isEmpty()) {
         QTextStream(stderr)<<error<<Qt::endl;
         if(serviceMode)return 1;
@@ -56,6 +75,7 @@ int main(int argc,char** argv) {
         QTimer::singleShot(12000,&app,[&]{const auto result=recovery.stop();qInfo().noquote()<<(result.isEmpty()?"PASS: desktop restaurado":result);app.exit(result.isEmpty()?0:1);});
     } else {
         auto* window=new ascii::Window; window->setAttribute(Qt::WA_DeleteOnClose); window->show();
+        if(parser.isSet("birth-preview"))window->preview()->replayBirth();
         if(parser.isSet("apply"))QTimer::singleShot(500,window,[window]{window->applyWallpaper();});
         if(parser.isSet("capture")) QTimer::singleShot(3000,&app,[&,window]{
             const auto path=parser.value("capture");
@@ -71,6 +91,11 @@ int main(int argc,char** argv) {
     QTimer signalTimer; QObject::connect(&signalTimer,&QTimer::timeout,&app,[&]{if(interrupted)app.quit();});signalTimer.start(100);
     const int result=app.exec();
     if(serviceMode) {
+        if(!graphicalSessionActive()) {
+            recovery.keepForNextLogin();
+            QTextStream(stdout)<<"Fim da sessão: wallpaper mantido para iniciar preto no próximo login."<<Qt::endl;
+            return result;
+        }
         const auto error=recovery.stop();
         if(!error.isEmpty()){QTextStream(stderr)<<error<<Qt::endl;return 1;}
         QTextStream(stdout)<<"Serviço encerrado; configuração anterior do desktop restaurada."<<Qt::endl;

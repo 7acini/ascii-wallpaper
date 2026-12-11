@@ -25,15 +25,17 @@ void GridRenderer::prepare(const Settings& s) {
         p.drawText(QPointF(0,ascent_),QString(ramp[i]));
     }
 }
-const QImage& GridRenderer::render(const Scene& scene, QSize size, double seconds, const Settings& settings) {
+const QImage& GridRenderer::render(const Scene& scene, QSize size, double seconds, const Settings& settings,double birth) {
     prepare(settings);
     size=size.expandedTo(QSize(1,1));
     if (frame_.size()!=size) frame_=QImage(size,QImage::Format_RGB32);
-    frame_.fill(QColor(5,7,11));
+    const double background=std::clamp((birth-.5)*2,0.,1.);
+    frame_.fill(QColor(qRound(5*background),qRound(7*background),qRound(11*background)));
     const int cols=std::max(1,static_cast<int>(size.width()/width_));
     const int rows=std::max(1,static_cast<int>(size.height()/height_));
     grid_.resize(cols,rows);
     scene.generate(grid_, seconds, width_/height_, settings.brightness);
+    birth_.apply(grid_,birth,width_/height_,settings.scene);
     QPainter p(&frame_);
     const double ox=(size.width()-cols*width_)/2, oy=(size.height()-rows*height_)/2;
     const QString ramp=" .:-=+*#%@";

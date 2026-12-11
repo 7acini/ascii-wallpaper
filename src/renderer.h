@@ -1,0 +1,23 @@
+#pragma once
+#include "scene.h"
+#include "settings.h"
+#include <QImage>
+#include <QFont>
+#include <QSize>
+#include <array>
+namespace ascii {
+class GridRenderer {
+    Grid grid_;
+    QFont font_;
+    int fontSize_ = 0, palette_ = -1;
+    double width_ = 0, height_ = 0, ascent_ = 0;
+    std::array<QImage, 80> glyphs_;
+    std::array<std::uint32_t, 80> colors_{};
+    QImage frame_;
+    void prepare(const Settings&);
+public:
+    const QImage& render(const Scene&, QSize, double seconds, const Settings&);
+    const QImage& frame() const { return frame_; }
+    const Grid& grid() const { return grid_; }
+};
+}

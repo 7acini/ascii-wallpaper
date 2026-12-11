@@ -1,0 +1,18 @@
+[Unit]
+Description=ASCII Wallpapers — Black Hole animado
+After=plasma-plasmashell.service
+PartOf=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=20
+
+[Service]
+Type=simple
+ExecStart=%h/.local/lib/ascii-wallpapers/ascii-wallpapers --service
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillSignal=SIGTERM
+UMask=0077
+
+[Install]
+WantedBy=plasma-workspace.target

@@ -24,6 +24,25 @@ e **Âmbar**. A demonstração mostra **Arte do anexo** em **Âmbar**, com o dis
 em tons quentes e os arcos em branco. O vídeo foi gerado pelo renderizador do
 projeto com caracteres de 9 px, brilho de 1,3× e velocidade de 0,8×.
 
+### Nascimento após o login
+
+Ao entrar no KDE, o wallpaper começa preto. Um núcleo e seus arcos crescem em
+ASCII durante cerca de **8 segundos**, o disco se abre e a cena continua com
+o movimento orbital normal. [Veja a formação em vídeo](docs/media/black-hole-birth.mp4).
+
+A introdução roda uma vez por sessão e usa um relógio compartilhado entre as
+telas. Reiniciar o serviço ou conectar outra tela não a repete. Para rever
+no wallpaper ativo:
+
+```sh
+~/.local/lib/ascii-wallpapers/ascii-wallpapers --replay-birth
+```
+
+A interface também tem **Prévia do nascimento**. A duração pode ser ajustada
+com `birthDuration` nas preferências; zero desativa a formação. A integração
+com o fundo preto do SDDM está disponível no
+[kde-plasma-rice](https://github.com/7acini/kde-plasma-rice).
+
 ## Como experimentar
 
 **Ambiente testado:** Linux com KDE Plasma 6 em Wayland — Arch Linux,

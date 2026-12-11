@@ -51,7 +51,17 @@ kpackagetool6 --type Plasma/Wallpaper --install "$PWD/build/plasma"
 
 Se já estiver instalado, use `--upgrade` no lugar de `--install`. Bibliotecas de plugins já carregadas podem permanecer em cache até entrar novamente na sessão Plasma. Recompile o plugin após atualizar o Qt do sistema.
 
-A versão 0.2 usa o plugin `org.ascii.blackhole.art`, com módulo nativo próprio, para carregar a cena nova sem reiniciar o Plasma. Ao migrar da versão 0.1, feche a instância anterior e instale este pacote com `--install`.
+A versão 0.3 usa o plugin `org.ascii.blackhole.genesis`, com módulo e classes nativas próprios, para carregar a formação inicial sem reiniciar o Plasma. Ao migrar de uma versão anterior, pare o serviço ou feche a instância anterior e instale este pacote com `--install`.
+
+## Formação no login
+
+O plugin aguarda o fim do splash do Plasma, inicia preto e forma a cena em 8 segundos. Um marcador em `$XDG_RUNTIME_DIR/ascii-wallpapers/`, identificado por `XDG_SESSION_ID`, compartilha o início entre as telas. Reiniciar o serviço ou recriar o wallpaper na mesma sessão preserva esse instante. Sem `XDG_SESSION_ID`, o identificador usa os displays Wayland/X11 disponíveis.
+
+No fim da sessão gráfica, o serviço mantém o plugin configurado e o registro original de restauração para evitar exibir o slideshow antigo no próximo login. Ao iniciar novamente, o controlador adota esse estado. **Parar explicitamente o serviço com a sessão ativa** continua restaurando o wallpaper anterior.
+
+`--replay-birth` repete a formação no wallpaper ativo, mesmo com o serviço em execução. `--birth-preview` abre a prévia com a formação; o botão **Prévia do nascimento** faz o mesmo na interface. A pausa e a velocidade zero congelam também a introdução. `birthDuration=0` desativa a formação; a duração permitida vai até 30 segundos.
+
+A cena continua sendo o fundo nativo do Plasma, atrás dos aplicativos e dos ícones. O aplicativo não intercepta o login nem altera a autenticação do SDDM. O projeto rice fornece o fundo preto do greeter e desativa o splash com logo para essa sequência.
 
 ## Controles
 

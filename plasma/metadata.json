@@ -1,12 +1,14 @@
 {
     "KPackageStructure": "Plasma/Wallpaper",
     "KPlugin": {
-        "Id": "org.ascii.blackhole.genesis",
-        "Name": "ASCII Black Hole · Nascimento",
-        "Description": "Procedural ASCII accretion disk — C++ renderer",
+        "Name": "ASCII Wallpapers",
+        "Description": "Black Hole and Aurora \u2014 procedural ASCII scenes",
         "Icon": "applications-graphics",
-        "Version": "0.3.0",
         "License": "MIT",
-        "Authors": [{"Name": "ASCII Wallpapers contributors"}]
+        "Authors": [
+            {
+                "Name": "ASCII Wallpapers contributors"
+            }
+        ]
     }
 }

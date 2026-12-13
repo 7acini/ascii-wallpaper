@@ -1,4 +1,7 @@
 #include "window.h"
+#include "build_config.h"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDebug>
@@ -28,12 +31,15 @@ int main(int argc,char** argv) {
     bool serviceMode=false,replayMode=false;
     for(int i=1;i<argc;++i){if(std::string_view(argv[i])=="--service")serviceMode=true;if(std::string_view(argv[i])=="--replay-birth")replayMode=true;}
     std::unique_ptr<QCoreApplication> application;
-    if(serviceMode || replayMode)application=std::make_unique<QCoreApplication>(argc,argv);
+    bool coreMode=serviceMode || replayMode;
+    for(int i=1;i<argc;++i)if(std::string_view(argv[i])=="--restore-desktop"||std::string_view(argv[i])=="--installation-info"||std::string_view(argv[i])=="--version")coreMode=true;
+    if(coreMode)application=std::make_unique<QCoreApplication>(argc,argv);
     else application=std::make_unique<QApplication>(argc,argv);
     auto& app=*application;
     QCoreApplication::setOrganizationName("AsciiWallpapers");
     QCoreApplication::setApplicationName("ascii-wallpapers");
-    QCommandLineParser parser; parser.setApplicationDescription("Black Hole · wallpapers procedurais em ASCII");parser.addHelpOption();
+    QCoreApplication::setApplicationVersion(ascii::appVersion);
+    QCommandLineParser parser; parser.setApplicationDescription("Wallpapers procedurais em ASCII");parser.addHelpOption();parser.addVersionOption();
     parser.addOption({"restore-desktop","Restaura o wallpaper salvo após uma interrupção inesperada."});
     parser.addOption({"desktop-test","Aplica por 12 segundos, confirma o plugin e restaura o desktop."});
     parser.addOption({"capture","Salva uma captura da prévia e encerra após 3 segundos.","path"});
@@ -42,7 +48,10 @@ int main(int argc,char** argv) {
     parser.addOption({"service","Aplica as preferências salvas em segundo plano, sem abrir janela."});
     parser.addOption({"replay-birth","Repete o nascimento no wallpaper ativo, sem reiniciar a sessão."});
     parser.addOption({"birth-preview","Mostra a formação inicial na prévia."});
+    parser.addOption({"installation-info","Mostra versão e ID do plugin em JSON."});
+    parser.addOption({"forget-missing","Descarta explicitamente áreas ausentes durante a restauração."});
     parser.process(app);
+    if(parser.isSet("installation-info")){QTextStream(stdout)<<QJsonDocument(QJsonObject{{"version",ascii::appVersion},{"pluginId",ascii::DesktopBackend::pluginId()}}).toJson(QJsonDocument::Compact)<<Qt::endl;return 0;}
     if(replayMode) {
         ascii::DesktopBackend backend;const auto error=backend.replayBirth();
         if(!error.isEmpty())QTextStream(stderr)<<error<<Qt::endl;
@@ -55,10 +64,10 @@ int main(int argc,char** argv) {
     QLockFile lock(directory+"/session.lock"); lock.setStaleLockTime(0);
     if(!lock.tryLock()) { QTextStream(stderr)<<"Uma instância já está em execução. Feche o app ou pare ascii-wallpapers.service.\n"; return 1; }
     if(parser.isSet("art")) {
-        auto s=ascii::Settings::load();s.scene=1;s.palette=1;s.characterSize=9;s.brightness=1.3;s.speed=.8;s.fps=30;s.save();
+        auto s=ascii::Settings::load();s.sceneId="black-hole-art";s.palette=1;s.characterSize=9;s.brightness=1.3;s.speed=.8;s.fps=30;s.save();
     }
     ascii::DesktopBackend recovery;
-    if(parser.isSet("restore-desktop")) { const auto error=recovery.restore();if(!error.isEmpty())qCritical().noquote()<<error;return error.isEmpty()?0:1; }
+    if(parser.isSet("restore-desktop")) { const auto error=recovery.restore(parser.isSet("forget-missing"));if(!error.isEmpty())QTextStream(stderr)<<error<<Qt::endl;return error.isEmpty()?0:1; }
     const auto error=serviceMode ? recovery.resume() : recovery.restore();
     if(!error.isEmpty()) {
         QTextStream(stderr)<<error<<Qt::endl;

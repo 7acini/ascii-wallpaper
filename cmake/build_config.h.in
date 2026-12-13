@@ -1,0 +1,2 @@
+#pragma once
+namespace ascii { inline constexpr auto appVersion="@PROJECT_VERSION@"; inline constexpr auto plasmaPluginId="@ASCII_PLUGIN_ID@"; }

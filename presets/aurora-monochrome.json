@@ -1,0 +1,11 @@
+{
+  "format": "ascii-wallpaper-preset",
+  "version": 1,
+  "scene": "aurora",
+  "birthDuration": 0,
+  "palette": "monochrome",
+  "characterSize": 16,
+  "brightness": 1.7,
+  "speed": 0.35,
+  "fps": 24
+}

@@ -1,3 +1,5 @@
 /build/
 /artifacts/
 *.user
+__pycache__/
+*.py[cod]

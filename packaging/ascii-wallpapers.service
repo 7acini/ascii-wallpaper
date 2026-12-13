@@ -1,5 +1,5 @@
 [Unit]
-Description=ASCII Wallpapers — Black Hole animado
+Description=ASCII Wallpapers — cenas animadas
 After=plasma-plasmashell.service
 PartOf=graphical-session.target
 StartLimitIntervalSec=120

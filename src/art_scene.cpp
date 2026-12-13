@@ -57,9 +57,4 @@ void ArtBlackHole::generate(Grid& grid,double time,double aspect,double brightne
         cell.warmth=float(smooth(.25,.70,(channels[0]-channels[2])/std::max(channels[0],.001)));
     }
 }
-const Scene& sceneFor(int index) {
-    static const BlackHole classic;
-    static const ArtBlackHole art;
-    return index==1 ? static_cast<const Scene&>(art) : static_cast<const Scene&>(classic);
-}
 }

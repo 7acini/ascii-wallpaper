@@ -12,16 +12,16 @@ double smooth(double lo,double hi,double value) {
 }
 }
 double birthProgress(double elapsed,double duration) { return duration<=0 ? 1. : std::clamp(elapsed/duration,0.,1.); }
-void BirthEffect::apply(Grid& grid,double progress,double aspect,int scene) {
+void BirthEffect::apply(Grid& grid,double progress,double aspect,const BirthProfile& profile) {
     if(progress>=1)return;
     if(progress<=0){for(auto& cell:grid.cells)cell={};return;}
     source_=grid;
     constexpr std::string_view ramp=" .:-=+*#%@";
     const double scale=std::max(1.,std::min(grid.columns*aspect/(16./9.),double(grid.rows)));
-    const double cx=grid.columns*.5+(scene==1 ? .34*(16./9.)*scale/aspect : 0);
-    const double cy=grid.rows*.5+(scene==1 ? -.11*scale : 0);
+    const double cx=grid.columns*.5+profile.offsetX*(16./9.)*scale/aspect;
+    const double cy=grid.rows*.5+profile.offsetY*scale;
     const double growth=.035+.965*smooth(.06,.90,progress);
-    const double horizon=(scene==1 ? .45 : .24)*growth;
+    const double horizon=profile.horizon*growth;
     const double reveal=smooth(.04,.74,progress);
     for(int row=0;row<grid.rows;++row)for(int col=0;col<grid.columns;++col) {
         const double sx=cx+(col-cx)/growth,sy=cy+(row-cy)/growth;
@@ -68,5 +68,12 @@ double BirthSession::start(double now,double replay) {
     QSaveFile out(file_);
     if(out.open(QIODevice::WriteOnly)){out.write(QByteArray::number(epoch_,'f',0));out.commit();}
     return epoch_;
+}
+double BirthSession::elapsed(double now,bool paused,double replay) {
+    const double previous=epoch_;
+    const double epoch=start(now,replay);
+    if(previous!=epoch){pauseAt_=now;pauseOffset_=0;paused_=paused;}
+    if(paused!=paused_){if(paused)pauseAt_=now;else pauseOffset_+=now-pauseAt_;paused_=paused;}
+    return std::max(0.,((paused_?pauseAt_:now)-epoch-pauseOffset_)/1000.);
 }
 }

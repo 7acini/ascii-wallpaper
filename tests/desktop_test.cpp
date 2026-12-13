@@ -9,6 +9,9 @@
 #include <QLockFile>
 #include <QStandardPaths>
 #include <QDir>
+#include <QFile>
+#include <QProcess>
+#include <unistd.h>
 
 // Explicit opt-in integration test; never run by CTest.
 int main(int argc,char** argv) {
@@ -19,8 +22,30 @@ int main(int argc,char** argv) {
     QTextStream out(stdout);
     if(!lock.tryLock()) {out<<"FAIL: feche o aplicativo antes de testar\n";return 1;}
     ascii::DesktopBackend backend;
-    ascii::Settings art;art.scene=1;art.palette=1;art.characterSize=9;art.brightness=1.3;
-    auto error=backend.restore();if(error.isEmpty())error=backend.apply(art);
+    ascii::Settings art;art.sceneId="black-hole-art";art.palette=1;art.characterSize=9;art.brightness=1.3;
+    auto error=backend.restore();
+    if(app.arguments().contains("--benchmark")) {
+        QProcess find;find.start("pgrep",{"-x","plasmashell"});find.waitForFinished();
+        const QString process=QString::fromUtf8(find.readAllStandardOutput()).trimmed();
+        auto ticks=[&]()->qlonglong{QFile f("/proc/"+process+"/stat");if(!f.open(QIODevice::ReadOnly))return -1;const auto b=f.readAll();const auto fields=b.mid(b.lastIndexOf(')')+2).split(' ');return fields.value(11).toLongLong()+fields.value(12).toLongLong();};
+        if(!error.isEmpty()||process.contains('\n')||ticks()<0){out<<"FAIL: "<<error<<Qt::endl;return 1;}
+        // Explicit IDs from the user session, with physical outputs left connected.
+        QSet<int> scope;
+        for(const auto& argument:app.arguments())if(argument.startsWith("--desktop="))scope.insert(argument.mid(10).toInt());
+        for(const auto& scene:{QString("black-hole-art"),QString("aurora")}) {
+            art.sceneId=scene;art.birthDuration=0;art.speed=1;art.palette=scene=="aurora"?2:1;
+            error=backend.apply(art,scope);if(!error.isEmpty())break;
+            for(int pause=0;pause<2;++pause){
+                art.speed=pause?0:1;error=backend.update(art);if(!error.isEmpty())break;
+                QTest::qWait(1500);const auto before=ticks();QElapsedTimer timer;timer.start();QTest::qWait(4000);
+                const double cpu=100.*(ticks()-before)/sysconf(_SC_CLK_TCK)/(timer.elapsed()/1000.);
+                out<<scene<<" surfaces="<<backend.pendingIds().size()<<" paused="<<pause<<" plasmashell_cpu_percent="<<cpu<<Qt::endl;
+            }
+            const auto stopped=backend.stop();if(error.isEmpty())error=stopped;if(!error.isEmpty())break;
+        }
+        out<<"restoration="<<error<<Qt::endl;return error.isEmpty()?0:1;
+    }
+    if(error.isEmpty())error=backend.apply(art);
     if(!error.isEmpty()) {out<<"FAIL: "<<error<<Qt::endl;return 1;}
     out<<"Wallpaper aplicado: "<<backend.environment()<<Qt::endl;
     if(app.arguments().contains("--lifecycle-only")) {

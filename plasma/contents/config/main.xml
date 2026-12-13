@@ -9,6 +9,7 @@
     <entry name="Brightness" type="Double"><default>1.0</default></entry>
     <entry name="Palette" type="Int"><default>0</default></entry>
     <entry name="Fps" type="Int"><default>30</default></entry>
+    <entry name="SceneId" type="String"><default></default></entry>
     <entry name="Scene" type="Int"><default>0</default></entry>
     <entry name="BirthDuration" type="Double"><default>8.0</default></entry>
     <entry name="BirthReplay" type="Double"><default>0</default></entry>

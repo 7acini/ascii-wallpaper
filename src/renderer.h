@@ -16,10 +16,15 @@ class GridRenderer {
     std::array<std::uint32_t, 80> colors_{};
     QImage frame_;
     BirthEffect birth_;
+    quint64 generations_ = 0;
+    double generationMs_=0,rasterMs_=0;
     void prepare(const Settings&);
 public:
     const QImage& render(const Scene&, QSize, double seconds, const Settings&, double birth = 1);
     const QImage& frame() const { return frame_; }
     const Grid& grid() const { return grid_; }
+    quint64 generationCount() const { return generations_; }
+    double generationMs() const { return generationMs_; }
+    double rasterMs() const { return rasterMs_; }
 };
 }

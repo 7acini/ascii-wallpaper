@@ -12,8 +12,7 @@ Caracteres, densidade e cor constroem a cena em tempo real.
 
 ## Cenas
 
-- **Black Hole — Procedural**: disco inclinado, centro escuro e arcos luminosos.
-- **Black Hole — Arte do anexo**: composição em âmbar e branco baseada na referência,
+- **Black Hole**: centro escuro, disco inclinado e arcos em âmbar e branco,
   com filamentos procedurais. [Vídeo da órbita](docs/media/black-hole.mp4).
 - **Aurora**: cortinas de luz com dobras contínuas. O movimento também aparece
   na paleta monocromática pela posição e densidade dos caracteres.
@@ -21,7 +20,8 @@ Caracteres, densidade e cor constroem a cena em tempo real.
 A introdução do Black Hole ocorre uma vez por sessão, com relógio compartilhado
 entre componentes do Plasma. **Prévia do nascimento** permite revê-la no app;
 `--replay-birth` repete no wallpaper ativo. Aurora começa diretamente nas cortinas.
-Instalações novas usam Black Hole Procedural; preferências antigas mantêm a variante.
+Black Hole é a cena padrão. As seleções antigas das duas variantes são migradas
+para essa composição; Aurora continua disponível.
 
 ## Experimentar e instalar
 
@@ -65,7 +65,7 @@ python3 tools/check_incremental.py build
 cmake --build build --target dist
 ```
 
-Versão atual: **0.4.1**. O pacote `build/dist/*.tar.gz` inclui executável, plugin,
+Versão atual: **0.4.2**. O pacote `build/dist/*.tar.gz` inclui executável, plugin,
 instalador e presets. É um pacote Linux dinâmico: arquitetura correspondente,
 Qt igual ou posterior à versão do build (registrada em `distribution.json`),
 Plasma 6, KPackage e Python 3 são necessários; não inclui Qt nem garante
@@ -74,7 +74,7 @@ Tags `v<versão do CMake>` geram o mesmo pacote e uma release pelo GitHub Action
 
 A prévia e o plugin usam `Scene::generate()` e `GridRenderer` compartilhados.
 [Como contribuir com uma cena ou preset](docs/CONTRIBUTING.md) ·
-[Validação desta versão e medições](docs/VALIDATION-0.4.1.md).
+[Validação da integração 0.4.1 e medições](docs/VALIDATION-0.4.1.md).
 
 ## Licença
 

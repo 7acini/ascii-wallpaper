@@ -64,7 +64,7 @@ int main(int argc,char** argv) {
     QLockFile lock(directory+"/session.lock"); lock.setStaleLockTime(0);
     if(!lock.tryLock()) { QTextStream(stderr)<<"Uma instância já está em execução. Feche o app ou pare ascii-wallpapers.service.\n"; return 1; }
     if(parser.isSet("art")) {
-        auto s=ascii::Settings::load();s.sceneId="black-hole-art";s.palette=1;s.characterSize=9;s.brightness=1.3;s.speed=.8;s.fps=30;s.save();
+        auto s=ascii::Settings::load();s.sceneId="black-hole";s.palette=1;s.characterSize=9;s.brightness=1.3;s.speed=.8;s.fps=30;s.save();
     }
     ascii::DesktopBackend recovery;
     if(parser.isSet("restore-desktop")) { const auto error=recovery.restore(parser.isSet("forget-missing"));if(!error.isEmpty())QTextStream(stderr)<<error<<Qt::endl;return error.isEmpty()?0:1; }

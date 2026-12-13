@@ -2,8 +2,7 @@
 
 Veja [instalação, serviço e recuperação](INSTALL.md) para gerenciar o desktop.
 
-A interface abre a prévia imediatamente. Selecione Black Hole Procedural,
-Black Hole Arte do anexo ou Aurora. Tamanho dos caracteres recalcula a grade;
+A interface abre a prévia imediatamente. Selecione Black Hole ou Aurora. Tamanho dos caracteres recalcula a grade;
 paleta e brilho atualizam a imagem. Velocidade zero ou Pausar interrompem a
 geração periódica e preservam a fase. Retomar não acumula tempo da pausa.
 O limite padrão é 30 FPS (10–60); não garante atingir o limite em todo hardware.
@@ -22,3 +21,7 @@ A versão do executável e o ID do plugin podem ser consultados sem interface co
 `--version` e `--installation-info`. Alterações em QML são copiadas automaticamente
 para `build/plasma` em todo build, mas a instalação do pacote deve ser atualizada
 pelo instalador.
+
+Na versão 0.4.2, a variante Procedural foi retirada da seleção. Os índices antigos
+0/1 e o ID `black-hole-art` migram para `black-hole`, agora o único Black Hole.
+Presets exportados usam o ID canônico; presets antigos continuam importáveis.

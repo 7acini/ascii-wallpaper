@@ -9,7 +9,7 @@ void Settings::sanitize() {
     speed=std::isfinite(speed) ? std::clamp(speed, 0.0, 3.0) : 1.0;
     brightness=std::isfinite(brightness) ? std::clamp(brightness, 0.2, 2.0) : 1.0;
     palette=std::clamp(palette, 0, 2); fps=std::clamp(fps, 10, 60);
-    if(!findScene(sceneId))sceneId="black-hole";
+    sceneId=sceneInfo(sceneId).id;
     birthDuration=std::isfinite(birthDuration) ? std::clamp(birthDuration,0.,30.) : 8.;
 }
 Settings Settings::load() {

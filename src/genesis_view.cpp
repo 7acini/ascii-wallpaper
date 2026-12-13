@@ -54,7 +54,7 @@ void WallpaperView::setSpeed(double v){if(v!=settings_.speed){settings_.speed=v;
 void WallpaperView::setBrightness(double v){if(v!=settings_.brightness){settings_.brightness=v;changed(true);}}
 void WallpaperView::setColorPreset(int v){if(v!=settings_.palette){settings_.palette=v;changed(true);}}
 void WallpaperView::setFps(int v){if(v!=settings_.fps){settings_.fps=v;changed(false);}}
-void WallpaperView::setSceneId(QString v){if(!ascii::findScene(v))v="black-hole";if(v!=settings_.sceneId){settings_.sceneId=v;changed(true,true);}}
+void WallpaperView::setSceneId(QString v){v=ascii::sceneInfo(v).id;if(v!=settings_.sceneId){settings_.sceneId=v;changed(true,true);}}
 void WallpaperView::setSceneIndex(int v){setSceneId(ascii::sceneIdFromLegacy(v));}
 void WallpaperView::setBirthDuration(double v){if(v!=settings_.birthDuration){settings_.birthDuration=v;changed(true,true);}}
 void WallpaperView::setBirthReplay(double v){if(v!=replay_){replay_=v;changed(true,true);}}

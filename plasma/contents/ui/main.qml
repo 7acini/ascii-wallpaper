@@ -11,7 +11,7 @@ WallpaperItem {
         brightness: root.configuration.Brightness
         colorPreset: root.configuration.Palette
         fps: root.configuration.Fps
-        sceneId: root.configuration.SceneId || (root.configuration.Scene === 1 ? "black-hole-art" : "black-hole")
+        sceneId: root.configuration.SceneId || "black-hole"
         birthDuration: root.configuration.BirthDuration
         birthReplay: root.configuration.BirthReplay
     }

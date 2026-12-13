@@ -92,14 +92,14 @@ private slots:
           w.findChild<QDoubleSpinBox*>("speed")->setValue(.7);
           w.findChild<QDoubleSpinBox*>("brightness")->setValue(1.4);
           w.findChild<QComboBox*>("palette")->setCurrentIndex(1);
-          w.findChild<QComboBox*>("scene")->setCurrentIndex(1);
+          w.findChild<QComboBox*>("scene")->setCurrentIndex(0);
           w.findChild<QSpinBox*>("fps")->setValue(45); }
         { Window w;
           QCOMPARE(w.findChild<QSpinBox*>("characters")->value(),18);
           QCOMPARE(w.findChild<QDoubleSpinBox*>("speed")->value(),.7);
           QCOMPARE(w.findChild<QDoubleSpinBox*>("brightness")->value(),1.4);
           QCOMPARE(w.findChild<QComboBox*>("palette")->currentIndex(),1);
-          QCOMPARE(w.findChild<QComboBox*>("scene")->currentIndex(),1);
+          QCOMPARE(w.findChild<QComboBox*>("scene")->currentIndex(),0);
           QCOMPARE(w.findChild<QSpinBox*>("fps")->value(),45); }
         QProcess child;
         child.start(QCoreApplication::applicationFilePath(),{"--settings-probe",config_.path()});
@@ -127,7 +127,7 @@ private slots:
         QVERIFY(moving!=amber);
     }
     void animatedArt() {
-        ArtBlackHole scene;QVERIFY(scene.valid());GridRenderer renderer;Settings s;s.sceneId="black-hole-art";s.characterSize=9;s.brightness=1.3;
+        ArtBlackHole scene;QVERIFY(scene.valid());GridRenderer renderer;Settings s;s.sceneId="black-hole";s.characterSize=9;s.brightness=1.3;
         QDir().mkpath("artifacts");
         for(QSize size:{QSize(640,360),QSize(1920,1080)}) {
             for(int palette:{0,1}) {
@@ -149,7 +149,7 @@ private slots:
         qInfo()<<"Art 1920x1080 mean generation + raster ms:"<<clock.nsecsElapsed()/1e6/60;
     }
     void birthFormation() {
-        Settings s;s.sceneId="black-hole-art";s.palette=1;s.characterSize=9;s.brightness=1.3;
+        Settings s;s.sceneId="black-hole";s.palette=1;s.characterSize=9;s.brightness=1.3;
         ArtBlackHole scene;GridRenderer renderer;QDir().mkpath("artifacts");
         const auto black=renderer.render(scene,{960,540},0,s,0).copy();
         for(int y=0;y<black.height();++y)for(int x=0;x<black.width();++x)QCOMPARE(black.pixelColor(x,y),QColor(Qt::black));
@@ -185,7 +185,7 @@ private slots:
         QCOMPARE(clock.elapsed(113000,false),1.);
     }
     void birthPreviewPause() {
-        Preview preview;preview.resize(960,540);Settings s;s.sceneId="black-hole-art";s.palette=1;s.characterSize=9;
+        Preview preview;preview.resize(960,540);Settings s;s.sceneId="black-hole";s.palette=1;s.characterSize=9;
         preview.setSettings(s);preview.replayBirth();QTest::qWait(120);preview.setPaused(true);preview.tick();
         const auto frozen=preview.frame().copy();QTest::qWait(100);preview.tick();QCOMPARE(preview.frame(),frozen);
         preview.setPaused(false);QTest::qWait(160);preview.tick();QVERIFY(preview.frame()!=frozen);
@@ -253,7 +253,7 @@ private slots:
             int lit=0;for(const auto& cell:renderer.grid().cells){QVERIFY(cell.glyph>=32&&cell.glyph<=126);lit+=cell.glyph!=' ';}
             QVERIFY(lit>50);next.save(QString("artifacts/aurora-%1-%2.png").arg(size.width()).arg(palette));
         }
-        QVERIFY(!sceneInfo("aurora").birth);QVERIFY(sceneInfo("black-hole-art").birth);
+        QVERIFY(!sceneInfo("aurora").birth);QVERIFY(sceneInfo("black-hole").birth);
     }
     void sceneMigration() {
         for(int legacy:{0,1}){
@@ -263,18 +263,24 @@ private slots:
         }
         QSettings q;q.setValue("scene",1);q.setValue("sceneId","aurora");q.sync();QCOMPARE(Settings::load().sceneId,QString("aurora"));
         q.clear();QCOMPARE(Settings::load().sceneId,QString("black-hole"));
+        q.setValue("sceneId","black-hole-art");q.sync();
+        auto migrated=Settings::load();QCOMPARE(migrated.sceneId,QString("black-hole"));
+        migrated.save();QCOMPARE(QSettings().value("sceneId").toString(),QString("black-hole"));
+        QCOMPARE(scenes().size(),size_t(2));QCOMPARE(sceneInfo("black-hole").name,QString("Black Hole"));
+        QCOMPARE(&sceneFor("black-hole"),&sceneFor("black-hole-art"));
+        QCOMPARE(legacyIndex("black-hole"),1);
     }
     void plasmaConfigurationMigration() {
         const auto mainPath=QString(PLASMA_PACKAGE_PATH)+"/contents/ui/main.qml";
         QFile file(mainPath);QVERIFY(file.open(QIODevice::ReadOnly));const auto source=QString::fromUtf8(file.readAll());
-        for(const auto& stable:{QString{},QString("aurora")})for(int legacy:{0,1}) {
+        for(const auto& stable:{QString{},QString("aurora"),QString("black-hole-art")})for(int legacy:{0,1}) {
             auto code=source;code.remove("import org.kde.plasma.plasmoid\n");
             code.replace("WallpaperItem {",QString("Item { property var configuration: ({CharacterSize:9,Speed:0,Brightness:1,Palette:0,Fps:30,Scene:%1,SceneId:'%2',BirthDuration:0,BirthReplay:0})").arg(legacy).arg(stable));
             QQmlEngine engine;QQmlComponent component(&engine);component.setData(code.toUtf8(),QUrl::fromLocalFile(mainPath));
             QVERIFY2(component.isReady(),qPrintable(component.errorString()));
             std::unique_ptr<QObject> root(component.create());QVERIFY(root);
             const auto* view=root->findChild<QQuickPaintedItem*>();QVERIFY(view);
-            QCOMPARE(view->property("sceneId").toString(),stable.isEmpty()?sceneIdFromLegacy(legacy):stable);
+            QCOMPARE(view->property("sceneId").toString(),stable.isEmpty()?sceneIdFromLegacy(legacy):sceneInfo(stable).id);
         }
     }
     void presetsRoundtripAndReject() {
@@ -289,6 +295,10 @@ private slots:
             else invalid[field]=QString("unknown");
             Settings unchanged=original;QVERIFY(!importPreset(invalid,unchanged,error));QVERIFY(!error.isEmpty());QCOMPARE(exportPreset(unchanged),document);
         }
+        auto oldPreset=exportPreset(Settings{});oldPreset["scene"]="black-hole-art";
+        Settings migratedPreset;QVERIFY(importPreset(oldPreset,migratedPreset,error));
+        QCOMPARE(migratedPreset.sceneId,QString("black-hole"));
+        QCOMPARE(exportPreset(migratedPreset)["scene"].toString(),QString("black-hole"));
         const auto path=config_.path()+"/preset.json";QVERIFY(writePreset(path,original,error));QVERIFY(readPreset(path,loaded,error));QCOMPARE(exportPreset(loaded),document);
         Window w;QVERIFY(w.importFrom(path));QCOMPARE(w.findChild<QComboBox*>("scene")->currentData().toString(),QString("aurora"));
         QCOMPARE(Settings::load().sceneId,QString("aurora"));QVERIFY(!w.findChild<QPushButton*>("birth")->isEnabled());
@@ -371,7 +381,7 @@ int main(int argc,char** argv) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,app.arguments()[2]);
         const auto s=Settings::load();
-        return s.characterSize==18 && s.speed==.7 && s.brightness==1.4 && s.palette==1 && s.fps==45 && s.sceneId=="black-hole-art" ? 0 : 1;
+        return s.characterSize==18 && s.speed==.7 && s.brightness==1.4 && s.palette==1 && s.fps==45 && s.sceneId=="black-hole" ? 0 : 1;
     }
     Tests tests;return QTest::qExec(&tests,argc,argv);
 }

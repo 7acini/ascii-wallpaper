@@ -79,8 +79,9 @@ const Scene& waves(){static Waves value;return value;}
 
 Use um ID estável e único. `std::nullopt` declara que a cena não possui nascimento.
 Black Hole fornece `BirthProfile` com centro/raio da transformação existente; não
-reutilize esse perfil sem verificar a composição. Nunca altere os mapeamentos
-legados 0/1 para registrar uma nova cena. A interface lista o registro; presets e
+reutilize esse perfil sem verificar a composição. Os índices legados 0/1 convergem para `black-hole` desde a versão 0.4.2;
+`black-hole-art` é apenas um alias de importação. Preserve essa migração ao
+registrar uma nova cena. A interface lista o registro; presets e
 plugin usam o ID, sem adicionar um novo seletor por índice.
 
 Adicione um preset de exemplo e um teste no padrão `auroraComposition` que gere

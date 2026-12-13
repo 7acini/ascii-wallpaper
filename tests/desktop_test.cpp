@@ -22,7 +22,7 @@ int main(int argc,char** argv) {
     QTextStream out(stdout);
     if(!lock.tryLock()) {out<<"FAIL: feche o aplicativo antes de testar\n";return 1;}
     ascii::DesktopBackend backend;
-    ascii::Settings art;art.sceneId="black-hole-art";art.palette=1;art.characterSize=9;art.brightness=1.3;
+    ascii::Settings art;art.sceneId="black-hole";art.palette=1;art.characterSize=9;art.brightness=1.3;
     auto error=backend.restore();
     if(app.arguments().contains("--benchmark")) {
         QProcess find;find.start("pgrep",{"-x","plasmashell"});find.waitForFinished();
@@ -32,7 +32,7 @@ int main(int argc,char** argv) {
         // Explicit IDs from the user session, with physical outputs left connected.
         QSet<int> scope;
         for(const auto& argument:app.arguments())if(argument.startsWith("--desktop="))scope.insert(argument.mid(10).toInt());
-        for(const auto& scene:{QString("black-hole-art"),QString("aurora")}) {
+        for(const auto& scene:{QString("black-hole"),QString("aurora")}) {
             art.sceneId=scene;art.birthDuration=0;art.speed=1;art.palette=scene=="aurora"?2:1;
             error=backend.apply(art,scope);if(!error.isEmpty())break;
             for(int pause=0;pause<2;++pause){
